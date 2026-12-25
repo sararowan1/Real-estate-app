@@ -1,3 +1,4 @@
+
 name: Build DreamX Properties APK
 
 on:
@@ -40,6 +41,7 @@ jobs:
       # 4. Configure Android SDK
       - name: Configure Android SDK
         run: |
+          set -e
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
@@ -48,12 +50,11 @@ jobs:
       - name: Find SDK Manager
         run: |
           set -e
-
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
             -type f -name sdkmanager | sort -V | tail -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "SDK Manager not found"
+            echo "ERROR: SDK Manager not found"
             exit 1
           fi
 
@@ -69,32 +70,31 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -e
-
           "$SDKMANAGER" \
             --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      # 8. Extract Android project
+      # 8. Extract versioned project ZIP
       - name: Extract DreamX Properties project
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_Android_Project.zip"
+          ZIP_FILE="DreamX_Properties_Android_Project_v0.18.6.zip"
+
+          echo "Looking for: $ZIP_FILE"
+          ls -lh
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            echo "Repository contents:"
-            ls -la
             exit 1
           fi
 
           mkdir -p android-project
-
           unzip -q -o "$ZIP_FILE" -d android-project
 
-          # Detect nested project directory
+          # Find Android project root
           if [ ! -f android-project/settings.gradle ] && \
              [ ! -f android-project/settings.gradle.kts ]; then
 
@@ -103,20 +103,24 @@ jobs:
               -print -quit | xargs -r dirname)
 
             if [ -z "$PROJECT_DIR" ]; then
-              echo "ERROR: Android settings.gradle not found"
+              echo "ERROR: settings.gradle not found in ZIP"
               exit 1
             fi
 
+            echo "Nested project found: $PROJECT_DIR"
             cp -a "$PROJECT_DIR"/. android-project/
           fi
 
-          # Verify project structure
-          test -f android-project/app/build.gradle -o \
-               -f android-project/app/build.gradle.kts
+          # Verify Android project
+          if [ ! -f android-project/app/build.gradle ] && \
+             [ ! -f android-project/app/build.gradle.kts ]; then
+            echo "ERROR: App Gradle file not found"
+            exit 1
+          fi
 
           test -f android-project/app/src/main/AndroidManifest.xml
 
-          echo "DreamX Properties project extracted successfully."
+          echo "Project extracted successfully."
 
       # 9. Verify project configuration
       - name: Verify Android project
@@ -127,17 +131,9 @@ jobs:
           echo "Project structure:"
           ls -la
 
-          echo "Application Gradle configuration:"
-          if [ -f app/build.gradle ]; then
-            cat app/build.gradle
-          else
-            cat app/build.gradle.kts
-          fi
-
           echo "Kotlin source files:"
           find app/src/main -type f \
-            \( -name "*.kt" -o -name "*.java" \) \
-            -print
+            \( -name "*.kt" -o -name "*.java" \) -print
 
       # 10. Check application version
       - name: Check application version
@@ -151,8 +147,7 @@ jobs:
             GRADLE_FILE="app/build.gradle.kts"
           fi
 
-          echo "Checking $GRADLE_FILE"
-
+          echo "Application version:"
           grep -E "versionCode|versionName" \
             "$GRADLE_FILE" || true
 
@@ -174,7 +169,7 @@ jobs:
           APK="android-project/app/build/outputs/apk/debug/app-debug.apk"
 
           if [ ! -f "$APK" ]; then
-            echo "ERROR: APK was not generated."
+            echo "ERROR: APK was not generated"
             exit 1
           fi
 
@@ -185,7 +180,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-Android-APK
+          name: DreamX-Properties-Android-APK-v0.18.6
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
