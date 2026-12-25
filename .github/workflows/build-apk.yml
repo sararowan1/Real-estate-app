@@ -51,7 +51,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_4sec_Default_Thumbnail.zip"
+          ZIP_FILE="DreamX_Properties_Sinhala_Editor_Headline_Fix.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
