@@ -50,6 +50,7 @@ jobs:
       - name: Find SDK Manager
         run: |
           set -e
+
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
             -type f -name sdkmanager | sort -V | tail -n 1)
 
@@ -70,6 +71,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -e
+
           "$SDKMANAGER" \
             --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
@@ -81,20 +83,22 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_Android_Project_v0.18.6.zip"
+          ZIP_FILE="DreamX_Properties_Android_Project_v0.18.8.zip"
 
-          echo "Looking for: $ZIP_FILE"
+          echo "Looking for project ZIP: $ZIP_FILE"
           ls -lh
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
+            echo "Repository contents:"
+            find . -maxdepth 2 -type f
             exit 1
           fi
 
           mkdir -p android-project
           unzip -q -o "$ZIP_FILE" -d android-project
 
-          # Find Android project root
+          # Detect nested Android project directory
           if [ ! -f android-project/settings.gradle ] && \
              [ ! -f android-project/settings.gradle.kts ]; then
 
@@ -103,18 +107,18 @@ jobs:
               -print -quit | xargs -r dirname)
 
             if [ -z "$PROJECT_DIR" ]; then
-              echo "ERROR: settings.gradle not found in ZIP"
+              echo "ERROR: settings.gradle not found"
               exit 1
             fi
 
-            echo "Nested project found: $PROJECT_DIR"
+            echo "Nested project detected: $PROJECT_DIR"
             cp -a "$PROJECT_DIR"/. android-project/
           fi
 
-          # Verify Android project
+          # Verify Android project structure
           if [ ! -f android-project/app/build.gradle ] && \
              [ ! -f android-project/app/build.gradle.kts ]; then
-            echo "ERROR: App Gradle file not found"
+            echo "ERROR: App Gradle configuration not found"
             exit 1
           fi
 
@@ -122,7 +126,7 @@ jobs:
 
           echo "Project extracted successfully."
 
-      # 9. Verify project configuration
+      # 9. Verify Android project
       - name: Verify Android project
         working-directory: android-project
         run: |
@@ -180,7 +184,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-Android-APK-v0.18.6
+          name: DreamX-Properties-Android-APK-v0.18.8
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
