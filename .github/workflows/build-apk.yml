@@ -1,3 +1,4 @@
+
 name: Build DreamX Properties APK
 
 on:
@@ -51,11 +52,10 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_Sinhala_Template_Layout_Feature_Fix.zip"
+          ZIP_FILE="DreamX_Properties_Editor_Size_Controls_Repositioned.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            echo "Files in repository:"
             ls -lah
             exit 1
           fi
@@ -114,7 +114,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-Sinhala-Layout-Feature-Fix
+          name: DreamX-Properties-Editor-Size-Controls
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
