@@ -40,10 +40,14 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Install Android SDK packages
+        run: |
+          set -e
+
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
 
       - name: Extract DreamX Properties project
         run: |
@@ -53,7 +57,8 @@ jobs:
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            ls -lh
+            echo "Files in repository:"
+            ls -lah
             exit 1
           fi
 
@@ -62,7 +67,7 @@ jobs:
 
           if [ ! -f android-project/settings.gradle ] && \
              [ ! -f android-project/settings.gradle.kts ]; then
-            echo "ERROR: settings.gradle not found"
+            echo "ERROR: settings.gradle or settings.gradle.kts not found"
             exit 1
           fi
 
@@ -72,15 +77,19 @@ jobs:
             exit 1
           fi
 
-          test -f android-project/app/src/main/AndroidManifest.xml
+          if [ ! -f android-project/app/src/main/AndroidManifest.xml ]; then
+            echo "ERROR: AndroidManifest.xml not found"
+            exit 1
+          fi
 
           echo "Project extracted successfully."
 
       - name: Verify application version
         working-directory: android-project
         run: |
+          echo "Application version:"
           grep -E "versionCode|versionName" \
-            app/build.gradle || true
+            app/build.gradle app/build.gradle.kts 2>/dev/null || true
 
       - name: Build DreamX Properties APK
         run: |
@@ -102,6 +111,7 @@ jobs:
             exit 1
           fi
 
+          echo "APK generated successfully:"
           ls -lh "$APK"
 
       - name: Upload DreamX Properties APK
