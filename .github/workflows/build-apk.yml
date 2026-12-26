@@ -1,3 +1,4 @@
+
 name: Build DreamX Properties APK
 
 on:
@@ -51,7 +52,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_Remove_Location_Box_And_Text.zip"
+          ZIP_FILE="DreamX_Properties_Preview_Music_Fix.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
@@ -100,7 +101,6 @@ jobs:
       - name: Verify generated APK
         run: |
           set -e
-
           APK="android-project/app/build/outputs/apk/debug/app-debug.apk"
 
           if [ ! -f "$APK" ]; then
@@ -114,7 +114,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-Location-Box-Removed
+          name: DreamX-Properties-Preview-Music-Fix
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
