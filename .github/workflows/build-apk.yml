@@ -32,14 +32,21 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: ''
 
-      - name: Install required Android SDK packages
+      - name: Accept Android SDK licenses
+        shell: bash
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          set -euo pipefail
+          yes | sdkmanager --licenses || true
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -51,10 +58,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded.zip"
+          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Compile_Fix.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
+            echo "Upload the ZIP to the repository root."
             exit 1
           fi
 
@@ -66,7 +74,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          SETTINGS_FILE=$(find android-project \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          SETTINGS_FILE=$(find android-project \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            | head -n 1)
 
           if [ -z "$SETTINGS_FILE" ]; then
             echo "ERROR: Gradle settings file not found."
@@ -82,8 +92,10 @@ jobs:
           fi
 
       - name: Build Debug APK
+        shell: bash
         run: |
           set -euo pipefail
+
           gradle --no-daemon \
             -p "$PROJECT_DIR" \
             clean assembleDebug \
@@ -94,7 +106,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          APK_PATH=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
+          APK_PATH=$(find "$PROJECT_DIR" \
+            -type f \
+            -path '*/build/outputs/apk/debug/*.apk' \
+            | head -n 1)
 
           if [ -z "$APK_PATH" ]; then
             echo "ERROR: APK was not generated."
