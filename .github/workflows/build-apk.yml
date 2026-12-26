@@ -52,7 +52,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_Preview_Music_Fix.zip"
+          ZIP_FILE="DreamX_Properties_Export_Extractor_Fix.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
@@ -114,7 +114,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-Preview-Music-Fix
+          name: DreamX-Properties-Export-Preview-Music-Fix
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
