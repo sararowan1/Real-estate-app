@@ -29,20 +29,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
 
-      - name: Install required Android SDK packages
+      - name: Install Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
 
-          sdkmanager \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -54,15 +53,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded.zip"
+          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded_Updated.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
+            ls -lah
             exit 1
           fi
 
+          unzip -t "$ZIP_FILE"
           mkdir -p android-project
-          unzip -q "$ZIP_FILE" -d android-project
+          unzip -q -o "$ZIP_FILE" -d android-project
 
       - name: Locate Android project
         shell: bash
@@ -70,8 +71,8 @@ jobs:
           set -euo pipefail
 
           SETTINGS_FILE=$(find android-project \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            | head -n 1)
+            -type f \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit)
 
           if [ -z "$SETTINGS_FILE" ]; then
             echo "ERROR: Gradle settings file not found."
@@ -81,7 +82,7 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          if ! find "$PROJECT_DIR" -name AndroidManifest.xml | grep -q .; then
+          if ! find "$PROJECT_DIR" -name AndroidManifest.xml -print -quit | grep -q .; then
             echo "ERROR: AndroidManifest.xml not found."
             exit 1
           fi
@@ -103,7 +104,7 @@ jobs:
 
           APK_PATH=$(find "$PROJECT_DIR" -type f \
             -path '*/build/outputs/apk/debug/*.apk' \
-            | head -n 1)
+            -print -quit)
 
           if [ -z "$APK_PATH" ]; then
             echo "ERROR: APK was not generated."
