@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="DreamX_Properties_Final_Reel_UI_Watermark_Preserved.zip"
+          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          SETTINGS_FILE=$(find android-project -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          SETTINGS_FILE=$(find android-project \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
 
           if [ -z "$SETTINGS_FILE" ]; then
             echo "ERROR: Gradle settings file not found."
