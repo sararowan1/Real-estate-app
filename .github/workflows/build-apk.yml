@@ -1,5 +1,5 @@
 
-name: Build DreamX Properties APK
+name: Build DreamX Properties Final APK
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dreamx-properties-apk-${{ github.ref }}
+  group: dreamx-properties-final-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,102 +24,78 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-
-      - name: Install Android SDK packages
+      - name: Prepare project
+        shell: bash
         run: |
-          set -e
-          sdkmanager --install "platform-tools"
-          sdkmanager --install "platforms;android-35"
-          sdkmanager --install "build-tools;35.0.0"
-
-      - name: Extract DreamX Properties project
-        run: |
-          set -e
-
-          ZIP_FILE="DreamX_Properties_FB_Reels_Full_Photo_Layout.zip"
+          set -euo pipefail
+          ZIP_FILE="DreamX_Properties_Final_Reel_UI_Watermark_Preserved.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            echo "Files in repository:"
-            ls -lah
-            exit 1
-          fi
-
-          if ! unzip -t "$ZIP_FILE"; then
-            echo "ERROR: Project ZIP is corrupted or invalid"
+            echo "ERROR: $ZIP_FILE not found in repository root."
             exit 1
           fi
 
           mkdir -p android-project
-          unzip -q -o "$ZIP_FILE" -d android-project
+          unzip -q "$ZIP_FILE" -d android-project
 
-          if [ ! -f android-project/settings.gradle ] && \
-             [ ! -f android-project/settings.gradle.kts ]; then
-            echo "ERROR: Gradle settings file not found"
-            exit 1
-          fi
-
-          if [ ! -f android-project/app/build.gradle ] && \
-             [ ! -f android-project/app/build.gradle.kts ]; then
-            echo "ERROR: App Gradle file not found"
-            exit 1
-          fi
-
-          if [ ! -f android-project/app/src/main/AndroidManifest.xml ]; then
-            echo "ERROR: AndroidManifest.xml not found"
-            exit 1
-          fi
-
-          echo "Project extracted successfully."
-
-      - name: Verify application version
-        working-directory: android-project
+      - name: Validate Android project
+        shell: bash
         run: |
-          echo "Application version:"
-          grep -E "versionCode|versionName" \
-            app/build.gradle app/build.gradle.kts 2>/dev/null || true
+          set -euo pipefail
 
-      - name: Build DreamX Properties APK
+          find android-project -name settings.gradle -o -name settings.gradle.kts
+          find android-project -name AndroidManifest.xml
+
+          if ! find android-project -name settings.gradle -o -name settings.gradle.kts | grep -q .; then
+            echo "ERROR: Gradle settings file not found."
+            exit 1
+          fi
+
+          if ! find android-project -name AndroidManifest.xml | grep -q .; then
+            echo "ERROR: AndroidManifest.xml not found."
+            exit 1
+          fi
+
+      - name: Build Debug APK
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           gradle --no-daemon \
             -p android-project \
             clean assembleDebug \
             --stacktrace
 
-      - name: Verify generated APK
+      - name: Verify APK
+        shell: bash
         run: |
-          set -e
-          APK="android-project/app/build/outputs/apk/debug/app-debug.apk"
+          set -euo pipefail
+          APK_PATH=$(find android-project -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
 
-          if [ ! -f "$APK" ]; then
-            echo "ERROR: APK was not generated"
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: APK was not generated."
             exit 1
           fi
 
-          echo "APK generated successfully:"
-          ls -lh "$APK"
+          echo "APK generated: $APK_PATH"
 
-      - name: Upload DreamX Properties APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-FB-Reels-Full-Photo-Layout
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          name: DreamX-Properties-Final-Reel-UI-Watermark-Preserved
+          path: android-project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
