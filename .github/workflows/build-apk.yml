@@ -30,26 +30,19 @@ jobs:
           java-version: '17'
 
       - name: Configure Android SDK
-        shell: bash
-        run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        uses: android-actions/setup-android@v3
 
       - name: Accept Android SDK licenses
         shell: bash
         run: |
-          set +e
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          echo "SDK license acceptance step completed."
+          set +o pipefail
+          yes | sdkmanager --licenses || true
 
       - name: Install Android SDK packages
         shell: bash
         run: |
-          set -e
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -60,14 +53,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded.zip"
-
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            exit 1
-          fi
-
+          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded_Pinched_Editor.zip"
+          test -f "$ZIP_FILE" || { echo "ERROR: Project ZIP not found: $ZIP_FILE"; exit 1; }
           mkdir -p android-project
           unzip -q "$ZIP_FILE" -d android-project
 
@@ -75,47 +62,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          SETTINGS_FILE=$(find android-project \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            | head -n 1)
-
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: Gradle settings file not found."
-            exit 1
-          fi
-
+          SETTINGS_FILE=$(find android-project \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          test -n "$SETTINGS_FILE" || { echo "ERROR: Gradle settings file not found."; exit 1; }
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          if ! find "$PROJECT_DIR" -name AndroidManifest.xml | grep -q .; then
-            echo "ERROR: AndroidManifest.xml not found."
-            exit 1
-          fi
+          find "$PROJECT_DIR" -name AndroidManifest.xml | grep -q . || { echo "ERROR: AndroidManifest.xml not found."; exit 1; }
 
       - name: Build Debug APK
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon \
-            -p "$PROJECT_DIR" \
-            clean assembleDebug \
-            --stacktrace
+          gradle --no-daemon -p "$PROJECT_DIR" clean assembleDebug --stacktrace
 
       - name: Verify APK
         shell: bash
         run: |
           set -euo pipefail
-
-          APK_PATH=$(find "$PROJECT_DIR" -type f \
-            -path '*/build/outputs/apk/debug/*.apk' \
-            | head -n 1)
-
-          if [ -z "$APK_PATH" ]; then
-            echo "ERROR: APK was not generated."
-            exit 1
-          fi
-
+          APK_PATH=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
+          test -n "$APK_PATH" || { echo "ERROR: APK was not generated."; exit 1; }
           echo "APK generated successfully: $APK_PATH"
 
       - name: Upload APK
