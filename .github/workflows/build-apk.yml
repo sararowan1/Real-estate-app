@@ -52,7 +52,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="DreamX_Properties_FullFrame_Photo_Background_Update.zip"
+          ZIP_FILE="DreamX_Properties_Single_Image_Smart_Crop_Fix.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
@@ -119,7 +119,7 @@ jobs:
       - name: Upload DreamX Properties APK
         uses: actions/upload-artifact@v4
         with:
-          name: DreamX-Properties-FullFrame-Photo-Background-Update
+          name: DreamX-Properties-Single-Image-Smart-Crop-Fix
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
