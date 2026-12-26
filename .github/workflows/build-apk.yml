@@ -61,6 +61,11 @@ jobs:
             exit 1
           fi
 
+          if ! unzip -t "$ZIP_FILE"; then
+            echo "ERROR: Project ZIP is corrupted or invalid"
+            exit 1
+          fi
+
           mkdir -p android-project
           unzip -q -o "$ZIP_FILE" -d android-project
 
