@@ -30,20 +30,52 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+
+          if [ ! -d "$SDK_ROOT/cmdline-tools" ]; then
+            echo "ERROR: Android SDK command-line tools not found."
+            exit 1
+          fi
+
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" \
+            -type f -name sdkmanager | sort -V | tail -n 1)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found."
+            exit 1
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+          echo "SDK location: $SDK_ROOT"
+          echo "SDK Manager: $SDKMANAGER"
+
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
       - name: Accept Android SDK licenses
         shell: bash
         run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses || true
+          set -e
+          yes | "$SDKMANAGER" \
+            --sdk_root="$ANDROID_HOME" \
+            --licenses
 
       - name: Install Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager \
+
+          "$SDKMANAGER" \
+            --sdk_root="$ANDROID_HOME" \
+            --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -58,11 +90,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Compile_Fix.zip"
+          ZIP_FILE="DreamX_Properties_Negotiable_Badge_Bounded.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found: $ZIP_FILE"
-            echo "Upload the ZIP to the repository root."
             exit 1
           fi
 
@@ -86,7 +117,8 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          if ! find "$PROJECT_DIR" -name AndroidManifest.xml | grep -q .; then
+          if ! find "$PROJECT_DIR" \
+            -name AndroidManifest.xml | grep -q .; then
             echo "ERROR: AndroidManifest.xml not found."
             exit 1
           fi
